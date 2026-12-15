@@ -27,3 +27,5 @@ htmlcov/
 
 # Google service-account credentials
 service-account*.json
+credentials/*
+!credentials/.gitkeep

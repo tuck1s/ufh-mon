@@ -1,3 +1,4 @@
 w1thermsensor
 google-auth
 pytest
+requests

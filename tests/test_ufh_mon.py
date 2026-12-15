@@ -1,5 +1,6 @@
 import json
 import sys
+from datetime import datetime, timezone
 from types import ModuleType
 
 
@@ -11,7 +12,7 @@ def test_once_prints_a_mocked_sensor_reading(ufh_mon, mock_w1thermsensor, capsys
     assert capsys.readouterr().out == "21.50 C\n"
 
 
-def test_gsheet_uploads_a_timestamped_reading(ufh_mon, mock_w1thermsensor, monkeypatch):
+def test_gsheet_uploads_a_timestamped_mock_reading(ufh_mon, monkeypatch):
     captured = {}
 
     class Response:
@@ -35,10 +36,14 @@ def test_gsheet_uploads_a_timestamped_reading(ufh_mon, mock_w1thermsensor, monke
     args = ufh_mon.build_parser().parse_args(
         [
             "--once",
+            "--mock-temperature",
+            "21.5",
             "--gsheet",
             "https://docs.google.com/spreadsheets/d/spreadsheet-id/edit#gid=0",
             "--gsheet-credentials",
             "/secure/service-account.json",
+            "--gsheet-tab",
+            "Temperatures",
         ]
     )
 
@@ -46,11 +51,21 @@ def test_gsheet_uploads_a_timestamped_reading(ufh_mon, mock_w1thermsensor, monke
 
     request = captured["request"]
     assert request.full_url.startswith(
-        "https://sheets.googleapis.com/v4/spreadsheets/spreadsheet-id/values/Sheet1!A%3AC:append?"
+        "https://sheets.googleapis.com/v4/spreadsheets/spreadsheet-id/values/%27Temperatures%27!A%3AC:append?"
     )
     assert request.get_header("Authorization") == "Bearer test-token"
-    assert json.loads(request.data)["values"][0][1:] == [21.5, "C"]
+    row = json.loads(request.data)["values"][0]
+    assert isinstance(row[0], float)
+    assert row[1:] == [21.5, "C"]
     assert captured["credentials_path"] == "/secure/service-account.json"
+
+
+def test_google_sheet_range_escapes_an_apostrophe_in_a_tab_name(ufh_mon):
+    assert ufh_mon.google_sheet_range("Today's temperatures", None) == "'Today''s temperatures'!A:C"
+
+
+def test_sheets_datetime_uses_the_native_sheets_epoch(ufh_mon):
+    assert ufh_mon.sheets_datetime(datetime(1900, 1, 1, tzinfo=timezone.utc)) == 2
 
 
 def test_gsheet_requires_service_account_credentials(ufh_mon):
@@ -59,7 +74,7 @@ def test_gsheet_requires_service_account_credentials(ufh_mon):
     try:
         ufh_mon.run(args, sensor=object())
     except ValueError as error:
-        assert "--gsheet requires --gsheet-credentials" in str(error)
+        assert str(error) == "--gsheet requires --gsheet-credentials"
     else:
         raise AssertionError("expected a missing-credentials error")
 
