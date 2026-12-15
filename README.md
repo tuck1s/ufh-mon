@@ -14,7 +14,7 @@ The DS18B20 has three wires:
 |--|--|--|
 |Black|Ground|6|
 |Red|3v3 power|1|
-|Yellow|Bidirectional "1-wire" data|7|
+|Yellow|DQ = bidirectional [1-Wire](https://en.wikipedia.org/wiki/1-Wire) data|7|
 
 A pull-up resistor e.g. 4k7 is needed between the data line and 3v3. You can mount it on top of the in-line socket:
 
