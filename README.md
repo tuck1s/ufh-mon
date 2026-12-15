@@ -30,7 +30,6 @@ Ensure that the "1-wire" interface is enabled on your Pi. This can be done with 
 ```sh
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
 ```
 
 Install the dependencies:
@@ -46,6 +45,31 @@ On Windows PowerShell, activate the environment with:
 ```
 
 ## Run
+
+Print temperatures continuously:
+
+```sh
+python ufh-mon.py
+```
+
+Append each reading to a Google Sheet:
+
+```sh
+python ufh-mon.py --gsheet 'https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit' \
+  --gsheet-credentials /secure/path/service-account.json
+```
+
+`--gsheet` accepts either the sheet URL or its spreadsheet ID. Pass the
+service-account JSON file with `--gsheet-credentials`, or set its path in
+`GOOGLE_APPLICATION_CREDENTIALS`. `google-auth` obtains and refreshes the
+access token automatically. Enable the Google Sheets API for the service
+account's Google Cloud project, then share the target Sheet with the service
+account's `client_email` as an Editor. Keep the JSON file private and outside
+this repository.
+
+Rows are appended to `Sheet1!A:C` as UTC timestamp, temperature, and `C`. Use
+`--gsheet-range` to choose another A1 range. `--once` takes one reading and
+exits, which is convenient for cron or systemd timers.
 
 
 ## Test
