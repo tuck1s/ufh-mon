@@ -46,7 +46,7 @@ On Windows PowerShell, activate the environment with:
 
 ## Run
 
-Print temperatures continuously:
+Take one temperature reading:
 
 ```sh
 python ufh-mon.py
@@ -73,8 +73,8 @@ timestamp is recorded in UTC. Format column A as **Format → Number → Date ti
 in Google Sheets so it displays as a readable date/time and works directly as a
 time-series chart axis. If no tab is supplied, the first worksheet is used.
 `--gsheet-range` is an alternative for a custom A1 range; it cannot be combined
-with `--gsheet-tab`. `--once` takes one reading and exits, which is convenient
-for cron or systemd timers.
+with `--gsheet-tab`. Every invocation takes one reading and exits, which makes
+it suitable for cron or systemd timers.
 
 ## Test without a Raspberry Pi
 
@@ -83,11 +83,33 @@ This still writes to the specified Google Sheet, so combine it with `--once`
 when checking credentials from a Mac or another development machine:
 
 ```sh
-python ufh-mon.py --once --mock-temperature 21.5 \
+python ufh-mon.py --mock-temperature 21.5 \
   --gsheet 'https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit' \
   --gsheet-credentials credentials/service-account.json \
   --gsheet-tab 'Temperatures'
 ```
+
+## Schedule every minute with cron
+
+1. Copy the included template and edit the four configuration values at the
+   top: `UFH_MON_DIR`, `GOOGLE_SHEET_URL`, `GOOGLE_SHEET_TAB`, and
+   `GOOGLE_CREDENTIALS`.
+
+   ```sh
+   cp cronfile cronfile.local
+   nano cronfile.local
+   ```
+
+2. Install it for the current user, then confirm the installed schedule:
+
+   ```sh
+   crontab cronfile.local
+   crontab -l
+   ```
+
+   The job runs once per minute. Its output and errors are appended to
+   `ufh-mon.log` in the project directory; inspect it with `tail -f ufh-mon.log`.
+   `cronfile.local` and the log are ignored by Git.
 
 
 ## Test
@@ -97,5 +119,4 @@ Run tests from the project root with the virtual environment activated:
 ```bash
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pytest
-pytest --slow
 ```

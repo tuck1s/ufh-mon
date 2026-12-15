@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 from types import ModuleType
 
 
-def test_once_prints_a_mocked_sensor_reading(ufh_mon, mock_w1thermsensor, capsys):
-    args = ufh_mon.build_parser().parse_args(["--once"])
+def test_prints_a_mocked_sensor_reading(ufh_mon, mock_w1thermsensor, capsys):
+    args = ufh_mon.build_parser().parse_args([])
 
     ufh_mon.run(args)
 
@@ -35,7 +35,6 @@ def test_gsheet_uploads_a_timestamped_mock_reading(ufh_mon, monkeypatch):
     )
     args = ufh_mon.build_parser().parse_args(
         [
-            "--once",
             "--mock-temperature",
             "21.5",
             "--gsheet",
@@ -69,7 +68,7 @@ def test_sheets_datetime_uses_the_native_sheets_epoch(ufh_mon):
 
 
 def test_gsheet_requires_service_account_credentials(ufh_mon):
-    args = ufh_mon.build_parser().parse_args(["--once", "--gsheet", "spreadsheet-id"])
+    args = ufh_mon.build_parser().parse_args(["--gsheet", "spreadsheet-id"])
 
     try:
         ufh_mon.run(args, sensor=object())
@@ -100,10 +99,10 @@ def test_google_access_token_refreshes_service_account_credentials(ufh_mon, monk
     google_auth = ModuleType("google.auth")
     google_auth_transport = ModuleType("google.auth.transport")
     google_auth_requests = ModuleType("google.auth.transport.requests")
-    google_auth_requests.Request = lambda: imported_request
+    setattr(google_auth_requests, "Request", lambda: imported_request)
     google_oauth2 = ModuleType("google.oauth2")
     google_service_account = ModuleType("google.oauth2.service_account")
-    google_service_account.Credentials = FakeCredentials
+    setattr(google_service_account, "Credentials", FakeCredentials)
     for name, module in {
         "google": google,
         "google.auth": google_auth,

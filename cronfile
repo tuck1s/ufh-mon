@@ -1,0 +1,10 @@
+# Copy this file to cronfile.local, edit the four values below, then install it
+# with: crontab cronfile.local
+MAILTO=""
+UFH_MON_DIR=/home/pi/ufh-mon
+GOOGLE_SHEET_URL=https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit
+GOOGLE_SHEET_TAB=Temperatures
+GOOGLE_CREDENTIALS=/home/pi/ufh-mon/credentials/service-account.json
+
+# Run one reading every minute. Output, including errors, is saved beside the project.
+* * * * * cd "$UFH_MON_DIR" && "$UFH_MON_DIR/.venv/bin/python" "$UFH_MON_DIR/ufh-mon.py" --gsheet "$GOOGLE_SHEET_URL" --gsheet-credentials "$GOOGLE_CREDENTIALS" --gsheet-tab "$GOOGLE_SHEET_TAB" >> "$UFH_MON_DIR/ufh-mon.log" 2>&1

@@ -29,3 +29,5 @@ htmlcov/
 service-account*.json
 credentials/*
 !credentials/.gitkeep
+cronfile.local
+ufh-mon.log

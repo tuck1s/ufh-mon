@@ -3,7 +3,6 @@
 
 import argparse
 import json
-import time
 from datetime import datetime, timezone
 from typing import Protocol
 from urllib.error import HTTPError
@@ -13,6 +12,7 @@ from urllib.request import Request, urlopen
 
 GOOGLE_SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
 SHEETS_EPOCH = datetime(1899, 12, 30, tzinfo=timezone.utc)
+PROGRAM_DESCRIPTION = "Print readings from a 1-wire thermometer and optionally log them to Google Sheets."
 
 
 class TemperatureSensor(Protocol):
@@ -100,11 +100,9 @@ def google_sheet_range(tab_name: str | None, cell_range: str | None) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--interval", type=float, default=1.0, help="seconds between readings (default: 1)")
+    parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
     parser.add_argument(
         "--gsheet",
-        metavar="URL_OR_ID",
         help="Google Sheet URL or spreadsheet ID to append readings to",
     )
     parser.add_argument(
@@ -129,13 +127,10 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="CELSIUS",
         help="use a simulated temperature instead of reading the hardware sensor",
     )
-    parser.add_argument("--once", action="store_true", help="take one reading, then exit")
     return parser
 
 
 def run(args: argparse.Namespace, sensor: TemperatureSensor | None = None) -> None:
-    if args.interval <= 0:
-        raise ValueError("--interval must be greater than zero")
     access_token = ""
     cell_range = google_sheet_range(args.gsheet_tab, args.gsheet_range)
     if args.gsheet:
@@ -145,21 +140,17 @@ def run(args: argparse.Namespace, sensor: TemperatureSensor | None = None) -> No
 
     if sensor is None and args.mock_temperature is None:
         sensor = create_sensor()
-    while True:
-        if args.mock_temperature is not None:
-            temperature = args.mock_temperature
-        else:
-            assert sensor is not None
-            temperature = sensor.get_temperature()
-        captured_at = datetime.now(timezone.utc)
-        print(f"{temperature:.2f} C")
-        if args.gsheet:
-            append_to_google_sheet(
-                args.gsheet, access_token, cell_range, temperature, captured_at
-            )
-        if args.once:
-            return
-        time.sleep(args.interval)
+    if args.mock_temperature is not None:
+        temperature = args.mock_temperature
+    else:
+        assert sensor is not None
+        temperature = sensor.get_temperature()
+    captured_at = datetime.now(timezone.utc)
+    print(f"{temperature:.2f} C")
+    if args.gsheet:
+        append_to_google_sheet(
+            args.gsheet, access_token, cell_range, temperature, captured_at
+        )
 
 
 def main() -> None:
