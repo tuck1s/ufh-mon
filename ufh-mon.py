@@ -146,7 +146,8 @@ def run(args: argparse.Namespace, sensor: TemperatureSensor | None = None) -> No
         assert sensor is not None
         temperature = sensor.get_temperature()
     captured_at = datetime.now(timezone.utc)
-    print(f"{temperature:.2f} C")
+    captured_at_ts = f'{captured_at:%Y-%m-%dT%H:%M:%S}Z'
+    print(f'"{captured_at_ts}",{temperature:.2f}')
     if args.gsheet:
         append_to_google_sheet(
             args.gsheet, access_token, cell_range, temperature, captured_at
